@@ -6,7 +6,6 @@ import socialnetwork.domain.Friendship;
 import socialnetwork.domain.Tuple;
 
 import socialnetwork.repository.Repository;
-
 import socialnetwork.factory.RepositoryFactory;
 import socialnetwork.factory.RepositoryType;
 
@@ -19,22 +18,18 @@ import socialnetwork.service.FriendshipService;
 import socialnetwork.service.CommunityService;
 
 import socialnetwork.ui.ConsoleUI;
-
 import socialnetwork.exceptions.ValidationException;
 
 import java.util.Objects;
 import java.util.stream.Stream;
 
 /**
- * Configures application dependencies and starts
- * the social network application.
- *
- * Supports MEMORY, FILE and DATABASE persistence.
+ * Configures dependencies and starts the social network.
  */
 public class Main {
 
     /**
-     * Starts the social network application.
+     * Starts the application.
      *
      * @param args command-line arguments
      */
@@ -42,17 +37,13 @@ public class Main {
 
         try {
 
-            // Create the repository factory.
             RepositoryFactory factory =
                     new RepositoryFactory();
 
-            // Default user validation.
             Validator<User> userValidator =
                     new UserValidator();
 
-            // Additional validation for FILE storage only.
-            // Semicolons and line breaks may corrupt
-            // the text file format.
+            // Additional restrictions apply only to FILE storage.
             if (factory.getRepositoryType()
                     == RepositoryType.FILE) {
 
@@ -76,9 +67,8 @@ public class Main {
 
                     if (invalid) {
                         throw new ValidationException(
-                                "Campurile utilizatorului nu pot "
-                                        + "contine ;, taburi "
-                                        + "sau randuri noi."
+                                "Campurile nu pot contine ;, "
+                                        + "taburi sau randuri noi."
                         );
                     }
                 };
@@ -87,28 +77,22 @@ public class Main {
                         userValidator.andThen(additionalRule);
             }
 
-            // Create the user repository.
             Repository<Long, User> userRepository =
                     factory.createUtilizatorRepository(
                             userValidator
                     );
 
-            // Create the friendship validator.
-            // It verifies that both users exist.
             Validator<Friendship> friendshipValidator =
                     new ExistingUsersFriendshipValidator(
                             userRepository
                     );
 
-            // Create the friendship repository.
             Repository<Tuple<Long, Long>, Friendship>
                     friendshipRepository =
                     factory.createPrietenieRepository(
                             friendshipValidator
                     );
 
-            // Create the user service.
-            // RepositoryType determines ID generation.
             UserService users = new UserService(
                     userRepository,
                     friendshipRepository,
@@ -116,7 +100,6 @@ public class Main {
                     factory.getRepositoryType()
             );
 
-            // Create the friendship service.
             FriendshipService friendships =
                     new FriendshipService(
                             friendshipRepository,
@@ -124,29 +107,37 @@ public class Main {
                             friendshipValidator
                     );
 
-            // Create the community service.
             CommunityService communities =
                     new CommunityService(
                             userRepository,
                             friendshipRepository
                     );
 
-            // Create and start the console interface.
+            // Pass the page size to the console UI.
             ConsoleUI ui = new ConsoleUI(
                     users,
                     friendships,
-                    communities
+                    communities,
+                    factory.getPageSize()
             );
 
             System.out.println(
-                    "Aplicatia foloseste repository: "
+                    "Repository: "
                             + factory.getRepositoryType()
             );
+
+            if (factory.getRepositoryType()
+                    == RepositoryType.DATABASE) {
+
+                System.out.println(
+                        "Dimensiunea paginii: "
+                                + factory.getPageSize()
+                );
+            }
 
             ui.run();
 
         } catch (RuntimeException e) {
-
             System.err.println(
                     "Aplicatia nu poate porni: "
                             + e.getMessage()

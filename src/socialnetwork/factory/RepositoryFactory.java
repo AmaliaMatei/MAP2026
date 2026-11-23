@@ -33,14 +33,13 @@ public class RepositoryFactory {
 
     private final Properties properties;
     private final RepositoryType repositoryType;
+    private final int pageSize;
 
     /**
      * Loads the application configuration.
      *
-     * @throws RepositoryException if configuration
-     *         cannot be loaded
-     * @throws IllegalArgumentException if persistence
-     *         type is missing or invalid
+     * @throws RepositoryException if configuration loading fails
+     * @throws IllegalArgumentException if configuration is invalid
      */
     public RepositoryFactory() {
 
@@ -68,7 +67,6 @@ public class RepositoryFactory {
             repositoryType = RepositoryType.valueOf(
                     type.toUpperCase()
             );
-
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(
                     "Unknown repository.type: " + type
@@ -87,12 +85,47 @@ public class RepositoryFactory {
             getRequiredProperty("db.user");
             getRequiredProperty("db.password", true);
         }
+
+        String sizeValue = getRequiredProperty("page.size");
+
+        try {
+            pageSize = Integer.parseInt(sizeValue);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(
+                    "page.size trebuie sa fie un numar intreg.",
+                    e
+            );
+        }
+
+        if (pageSize <= 0) {
+            throw new IllegalArgumentException(
+                    "page.size trebuie sa fie pozitiv."
+            );
+        }
     }
 
     /**
-     * Returns a required configuration value.
+     * Returns the configured repository type.
      *
-     * @param key the property key
+     * @return the active repository type
+     */
+    public RepositoryType getRepositoryType() {
+        return repositoryType;
+    }
+
+    /**
+     * Returns the configured page size.
+     *
+     * @return the positive page size
+     */
+    public int getPageSize() {
+        return pageSize;
+    }
+
+    /**
+     * Reads a required configuration property.
+     *
+     * @param key the property name
      * @return the trimmed property value
      * @throws IllegalArgumentException if missing or blank
      */
@@ -103,9 +136,9 @@ public class RepositoryFactory {
     /**
      * Reads a property and optionally allows an empty value.
      *
-     * @param key the property key
+     * @param key the property name
      * @param allowEmpty whether an empty value is accepted
-     * @return the configuration value
+     * @return the property value
      * @throws IllegalArgumentException if invalid
      */
     private String getRequiredProperty(
@@ -131,10 +164,10 @@ public class RepositoryFactory {
     }
 
     /**
-     * Creates the configured user repository lazily.
+     * Creates the configured user repository.
      *
-     * @param validator validation behavior for users
-     * @return the configured repository
+     * @param validator the user validator
+     * @return the user repository
      * @throws IllegalArgumentException if validator is null
      */
     public Repository<Long, User> createUtilizatorRepository(
@@ -171,9 +204,7 @@ public class RepositoryFactory {
                         validator,
                         getRequiredProperty("db.url"),
                         getRequiredProperty("db.user"),
-                        getRequiredProperty(
-                                "db.password", true
-                        )
+                        getRequiredProperty("db.password", true)
                 )
         );
 
@@ -181,10 +212,10 @@ public class RepositoryFactory {
     }
 
     /**
-     * Creates the configured friendship repository lazily.
+     * Creates the configured friendship repository.
      *
-     * @param validator validation behavior for friendships
-     * @return the configured repository
+     * @param validator the friendship validator
+     * @return the friendship repository
      * @throws IllegalArgumentException if validator is null
      */
     public Repository<Tuple<Long, Long>, Friendship>
@@ -222,23 +253,10 @@ public class RepositoryFactory {
                         validator,
                         getRequiredProperty("db.url"),
                         getRequiredProperty("db.user"),
-                        getRequiredProperty(
-                                "db.password", true
-                        )
+                        getRequiredProperty("db.password", true)
                 )
         );
 
         return creators.get(repositoryType).get();
     }
-
-
-    /**
-     * Returns the configured repository type.
-     *
-     * @return the active persistence type
-     */
-    public RepositoryType getRepositoryType() {
-        return repositoryType;
-    }
-
 }

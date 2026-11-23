@@ -394,11 +394,9 @@ Au fost introduse interfete functionale, lambda, Predicate, Supplier, referinte 
 
 Scopul refactorizarii este obtinerea unui cod mai declarativ, reutilizabil si mai usor de intretinut, fara modificarea functionalitatilor existente.
 
-LABORATORUL 5 – MAP
-RETEA DE SOCIALIZARE
-An universitar 2026–2027
+# LABORATORUL 5 – MAP
 
-1. DESCRIEREA PROIECTULUI
+## 1. DESCRIEREA PROIECTULUI
 
 Aplicatia reprezinta o retea de socializare si continua implementarea din Laboratorul 4.
 
@@ -406,7 +404,7 @@ Sunt pastrate functionalitatile existente: adaugarea, stergerea si afisarea util
 
 Laboratorul 5 introduce persistenta datelor in PostgreSQL prin JDBC si generarea automata a identificatorilor utilizatorilor de catre baza de date.
 
-2. ARHITECTURA
+## 2. ARHITECTURA
 
 Proiectul este organizat in urmatoarele pachete:
 
@@ -420,7 +418,7 @@ Proiectul este organizat in urmatoarele pachete:
 
 RepositoryFactory selecteaza implementarea folosind proprietatea repository.type, fara modificari in codul sursa.
 
-3. BAZA DE DATE
+## 3. BAZA DE DATE
 
 Se utilizeaza PostgreSQL, cu baza de date socialnetwork si tabelele users si friendships.
 
@@ -431,7 +429,7 @@ Tabelul friendships foloseste cheia primara compusa (id1, id2), doua chei strain
 
 Au fost pastrate si coloanele email, age si city in tabelul users, deoarece acestea sunt utilizate de functionalitatile implementate in laboratoarele anterioare.
 
-4. JUSTIFICAREA STERGERII PRIETENIILOR
+## 4. JUSTIFICAREA STERGERII PRIETENIILOR
 
 Am ales ON DELETE CASCADE pentru ambele chei straine din friendships.
 
@@ -441,7 +439,7 @@ Aceasta solutie asigura integritatea referentiala si evita necesitatea stergerii
 
 Pentru MEMORY si FILE, prieteniile sunt sterse explicit de service.
 
-5. IDENTIFICATORII UTILIZATORILOR
+## 5. IDENTIFICATORII UTILIZATORILOR
 
 Pentru DATABASE, utilizatorul nou este creat fara identificator.
 
@@ -449,7 +447,7 @@ PostgreSQL genereaza identificatorul la INSERT. Repository-ul foloseste RETURN_G
 
 Pentru MEMORY si FILE, identificatorii continua sa fie generati in service, conform implementarii existente.
 
-6. JDBC SI SIGURANTA
+## 6. JDBC SI SIGURANTA
 
 Conexiunile sunt obtinute cu DriverManager.getConnection(url, user, password).
 
@@ -459,7 +457,7 @@ Connection, PreparedStatement si ResultSet sunt gestionate prin try-with-resourc
 
 Exceptiile SQLException sunt transformate in RepositoryException. Interfata afiseaza mesaje pentru erorile de conexiune si incalcarea constrangerilor, fara stack trace.
 
-7. CONFIGURARE
+## 7. CONFIGURARE
 
 Fisierul config.properties contine:
 repository.type
@@ -473,7 +471,7 @@ Tipurile acceptate sunt DATABASE, FILE si MEMORY.
 
 Fisierul config.example.properties ofera un model fara parola reala. Fisierul config.properties este exclus din versionare prin .gitignore.
 
-8. RULAREA PROIECTULUI
+## 8. RULAREA PROIECTULUI
 
 Este necesara o instalare PostgreSQL si configurarea bazei de date socialnetwork.
 
@@ -481,7 +479,7 @@ Proiectul foloseste Gradle si driverul PostgreSQL JDBC, versiunea 42.7.7.
 
 Aplicatia se porneste prin clasa socialnetwork.Main sau prin task-ul Gradle run.
 
-9. VERIFICARE
+## 9. VERIFICARE
 
 La predare se demonstreaza:
 
@@ -494,6 +492,6 @@ La predare se demonstreaza:
 - Tratarea erorilor cu serverul PostgreSQL oprit.
 - Salvarea textului '); DROP TABLE users; -- ca valoare obisnuita, demonstrand utilizarea PreparedStatement.
 
-10. VERSIONARE
+## 10. VERSIONARE
 
 Codul sursa este versionat folosind Git. Parola reala pentru PostgreSQL nu este inclusa in fisierele urmarite de Git.

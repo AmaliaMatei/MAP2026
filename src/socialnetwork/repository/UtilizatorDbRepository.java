@@ -4,6 +4,8 @@ package socialnetwork.repository;
 import socialnetwork.domain.User;
 import socialnetwork.exceptions.EntityNotFoundException;
 import socialnetwork.exceptions.RepositoryException;
+import socialnetwork.paging.Page;
+import socialnetwork.paging.Pageable;
 import socialnetwork.validation.Validator;
 
 import java.sql.Connection;
@@ -12,6 +14,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -19,11 +22,11 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * PostgreSQL repository for social network users.
- * Uses JDBC and database-generated identifiers.
+ * JDBC repository for PostgreSQL users.
+ * Supports CRUD operations and SQL pagination.
  */
 public class UtilizatorDbRepository
-        implements Repository<Long, User> {
+        implements PagingRepository<Long, User> {
 
     private final Validator<User> validator;
     private final String url;
@@ -31,10 +34,10 @@ public class UtilizatorDbRepository
     private final String password;
 
     /**
-     * Creates a database repository for users.
+     * Creates the user database repository.
      *
      * @param validator the user validator
-     * @param url the PostgreSQL JDBC URL
+     * @param url the JDBC database URL
      * @param username the database username
      * @param password the database password
      * @throws IllegalArgumentException if configuration is invalid
@@ -45,10 +48,10 @@ public class UtilizatorDbRepository
             String username,
             String password) {
 
-        if (validator == null ||
-                url == null || url.trim().isEmpty() ||
-                username == null || username.trim().isEmpty() ||
-                password == null) {
+        if (validator == null
+                || url == null || url.trim().isEmpty()
+                || username == null || username.trim().isEmpty()
+                || password == null) {
 
             throw new IllegalArgumentException(
                     "Invalid user database configuration."
@@ -62,10 +65,10 @@ public class UtilizatorDbRepository
     }
 
     /**
-     * Opens a PostgreSQL database connection.
+     * Creates a JDBC connection.
      *
-     * @return a new JDBC connection
-     * @throws SQLException if connection cannot be established
+     * @return a new database connection
+     * @throws SQLException if the connection fails
      */
     private Connection getConnection() throws SQLException {
         return DriverManager.getConnection(
@@ -74,15 +77,15 @@ public class UtilizatorDbRepository
     }
 
     /**
-     * Converts a SQL row into a User object.
+     * Maps a result row to a User.
      *
-     * @param rs the result set positioned on a row
+     * @param rs the result set
      * @return the mapped user
-     * @throws SQLException if reading the row fails
+     * @throws SQLException if reading fails
      */
     private User mapUser(ResultSet rs) throws SQLException {
 
-        Long id = rs.getLong("id");
+        long id = rs.getLong("id");
         String firstName = rs.getString("first_name");
         String lastName = rs.getString("last_name");
         String email = rs.getString("email");
@@ -103,18 +106,45 @@ public class UtilizatorDbRepository
     }
 
     /**
-     * Converts SQL errors into repository exceptions.
+     * Binds the personal information of a user.
      *
-     * @param operation the failed operation
+     * @param statement the prepared statement
+     * @param user the user to bind
+     * @throws SQLException if binding fails
+     */
+    private void setUserFields(
+            PreparedStatement statement,
+            User user) throws SQLException {
+
+        statement.setString(1, user.getFirstName());
+        statement.setString(2, user.getLastName());
+        statement.setString(3, user.getEmail());
+
+        if (user.getAge() == null) {
+            statement.setNull(4, Types.INTEGER);
+        } else {
+            statement.setInt(4, user.getAge());
+        }
+
+        statement.setString(5, user.getCity());
+    }
+
+    /**
+     * Converts SQL exceptions to repository exceptions.
+     *
+     * @param operation the operation that failed
      * @param e the original SQL exception
-     * @return a repository exception with a specific message
+     * @return a repository exception
      */
     private RepositoryException sqlError(
-            String operation, SQLException e) {
+            String operation,
+            SQLException e) {
 
         String state = e.getSQLState();
 
-        if (state != null && state.startsWith("08")) {
+        if ((state != null && state.startsWith("08"))
+                || "57P01".equals(state)) {
+
             return new RepositoryException(
                     "Nu se poate realiza conexiunea la PostgreSQL. "
                             + "Verifica daca serverul este pornit.",
@@ -124,22 +154,21 @@ public class UtilizatorDbRepository
 
         if ("23505".equals(state)) {
             return new RepositoryException(
-                    "Operatia nu poate fi efectuata: "
-                            + "exista deja o inregistrare cu acea cheie.",
+                    "Exista deja o inregistrare cu aceasta cheie.",
                     e
             );
         }
 
         if ("23503".equals(state)) {
             return new RepositoryException(
-                    "Operatia incalca o legatura "
-                            + "dintre tabelele bazei de date.",
+                    "Operatia incalca o cheie straina.",
                     e
             );
         }
 
-        if ("23502".equals(state) ||
-                "23514".equals(state)) {
+        if ("23502".equals(state)
+                || "23514".equals(state)) {
+
             return new RepositoryException(
                     "Datele incalca o constrangere "
                             + "a bazei de date.",
@@ -148,19 +177,19 @@ public class UtilizatorDbRepository
         }
 
         return new RepositoryException(
-                "Eroare PostgreSQL la operatia "
-                        + operation + ": " + e.getMessage(),
+                "Eroare PostgreSQL la " + operation
+                        + ": " + e.getMessage(),
                 e
         );
     }
 
     /**
-     * Saves a validated user and assigns the generated ID.
+     * Saves a user and assigns the database-generated ID.
      *
-     * @param entity the user to save
+     * @param entity the new user
      * @throws IllegalArgumentException if user is null
-     *         or already has an identifier
-     * @throws RepositoryException if inserting fails
+     *         or already has an ID
+     * @throws RepositoryException if insertion fails
      */
     @Override
     public void save(User entity) {
@@ -173,7 +202,7 @@ public class UtilizatorDbRepository
 
         if (entity.getId() != null) {
             throw new IllegalArgumentException(
-                    "A new database user must have a null ID."
+                    "New database users must have a null ID."
             );
         }
 
@@ -191,21 +220,11 @@ public class UtilizatorDbRepository
                              Statement.RETURN_GENERATED_KEYS
                      )) {
 
-            statement.setString(1, entity.getFirstName());
-            statement.setString(2, entity.getLastName());
-            statement.setString(3, entity.getEmail());
+            setUserFields(statement, entity);
 
-            if (entity.getAge() == null) {
-                statement.setNull(4, java.sql.Types.INTEGER);
-            } else {
-                statement.setInt(4, entity.getAge());
-            }
+            int rows = statement.executeUpdate();
 
-            statement.setString(5, entity.getCity());
-
-            int affectedRows = statement.executeUpdate();
-
-            if (affectedRows != 1) {
+            if (rows != 1) {
                 throw new RepositoryException(
                         "Utilizatorul nu a fost salvat."
                 );
@@ -228,12 +247,12 @@ public class UtilizatorDbRepository
     }
 
     /**
-     * Finds a user by its identifier.
+     * Finds a user by ID.
      *
      * @param id the user identifier
-     * @return an Optional containing the user if found
+     * @return the user if found
      * @throws IllegalArgumentException if id is null
-     * @throws RepositoryException if querying fails
+     * @throws RepositoryException if retrieval fails
      */
     @Override
     public Optional<User> findOne(Long id) {
@@ -270,10 +289,10 @@ public class UtilizatorDbRepository
     }
 
     /**
-     * Returns all users stored in PostgreSQL.
+     * Returns every user stored in the database.
      *
-     * @return the collection of stored users
-     * @throws RepositoryException if querying fails
+     * @return all stored users
+     * @throws RepositoryException if retrieval fails
      */
     @Override
     public Collection<User> findAll() {
@@ -302,10 +321,10 @@ public class UtilizatorDbRepository
     }
 
     /**
-     * Updates a validated user in PostgreSQL.
+     * Updates a validated user.
      *
      * @param entity the user with updated information
-     * @return null if updated, or the entity if ID is missing
+     * @return null on success, or entity if ID is missing
      * @throws IllegalArgumentException if user or ID is null
      * @throws RepositoryException if updating fails
      */
@@ -314,7 +333,7 @@ public class UtilizatorDbRepository
 
         if (entity == null || entity.getId() == null) {
             throw new IllegalArgumentException(
-                    "User and user ID cannot be null."
+                    "User and ID cannot be null."
             );
         }
 
@@ -322,37 +341,20 @@ public class UtilizatorDbRepository
 
         String sql =
                 "UPDATE users SET " +
-                        "first_name = ?, " +
-                        "last_name = ?, " +
-                        "email = ?, " +
-                        "age = ?, " +
-                        "city = ? " +
+                        "first_name = ?, last_name = ?, " +
+                        "email = ?, age = ?, city = ? " +
                         "WHERE id = ?";
 
         try (Connection connection = getConnection();
              PreparedStatement statement =
                      connection.prepareStatement(sql)) {
 
-            statement.setString(1, entity.getFirstName());
-            statement.setString(2, entity.getLastName());
-            statement.setString(3, entity.getEmail());
-
-            if (entity.getAge() == null) {
-                statement.setNull(4, java.sql.Types.INTEGER);
-            } else {
-                statement.setInt(4, entity.getAge());
-            }
-
-            statement.setString(5, entity.getCity());
+            setUserFields(statement, entity);
             statement.setLong(6, entity.getId());
 
-            int affectedRows = statement.executeUpdate();
+            int rows = statement.executeUpdate();
 
-            if (affectedRows == 0) {
-                return entity;
-            }
-
-            return null;
+            return rows == 0 ? entity : null;
 
         } catch (SQLException e) {
             throw sqlError("update user", e);
@@ -362,11 +364,11 @@ public class UtilizatorDbRepository
     /**
      * Deletes a user and returns the deleted entity.
      *
-     * @param id the identifier of the user to delete
+     * @param id the user identifier
      * @return the deleted user
      * @throws IllegalArgumentException if id is null
-     * @throws EntityNotFoundException if user does not exist
-     * @throws RepositoryException if deleting fails
+     * @throws EntityNotFoundException if user is missing
+     * @throws RepositoryException if deletion fails
      */
     @Override
     public User delete(Long id) {
@@ -403,5 +405,77 @@ public class UtilizatorDbRepository
         } catch (SQLException e) {
             throw sqlError("delete user", e);
         }
+    }
+
+    /**
+     * Retrieves one page of users directly from PostgreSQL.
+     * Both queries run using the same JDBC connection.
+     *
+     * @param pageable the pagination request
+     * @return the page and the total number of users
+     * @throws IllegalArgumentException if pageable is null
+     * @throws RepositoryException if SQL execution fails
+     */
+    @Override
+    public Page<User> findAllOnPage(Pageable pageable) {
+
+        if (pageable == null) {
+            throw new IllegalArgumentException(
+                    "Pageable cannot be null."
+            );
+        }
+
+        String countSql = "SELECT COUNT(*) FROM users";
+
+        String pageSql =
+                "SELECT id, first_name, last_name, " +
+                        "email, age, city " +
+                        "FROM users " +
+                        "ORDER BY id LIMIT ? OFFSET ?";
+
+        List<User> users = new ArrayList<>();
+        long total = 0;
+
+        long offset =
+                (long) pageable.getPageNumber()
+                        * pageable.getPageSize();
+
+        try (Connection connection = getConnection()) {
+
+            // Count all users on the same connection.
+            try (PreparedStatement countStatement =
+                         connection.prepareStatement(countSql);
+                 ResultSet rs =
+                         countStatement.executeQuery()) {
+
+                if (rs.next()) {
+                    total = rs.getLong(1);
+                }
+            }
+
+            // Load only the requested page.
+            try (PreparedStatement pageStatement =
+                         connection.prepareStatement(pageSql)) {
+
+                pageStatement.setInt(
+                        1, pageable.getPageSize()
+                );
+
+                pageStatement.setLong(2, offset);
+
+                try (ResultSet rs =
+                             pageStatement.executeQuery()) {
+
+                    while (rs.next()) {
+                        users.add(mapUser(rs));
+                    }
+                }
+            }
+
+        } catch (SQLException e) {
+            throw sqlError("paginate users", e);
+        }
+
+        return new Page<>(users, total);
     }
 }
