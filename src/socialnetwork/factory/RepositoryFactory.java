@@ -11,6 +11,8 @@ import socialnetwork.repository.UtilizatorFileRepository;
 import socialnetwork.repository.PrietenieFileRepository;
 import socialnetwork.repository.UtilizatorDbRepository;
 import socialnetwork.repository.PrietenieDbRepository;
+import socialnetwork.domain.CererePrietenie;
+import socialnetwork.repository.CererePrietenieDbRepository;
 
 import socialnetwork.validation.Validator;
 import socialnetwork.exceptions.RepositoryException;
@@ -258,5 +260,26 @@ public class RepositoryFactory {
         );
 
         return creators.get(repositoryType).get();
+    }
+
+    /**
+     * Creates the JDBC repository for friend requests.
+     *
+     * @return the friend request repository
+     */
+    public Repository<Long, CererePrietenie>
+    createCererePrietenieRepository() {
+
+        if (repositoryType != RepositoryType.DATABASE) {
+            throw new IllegalArgumentException(
+                    "Cererile necesita repository de tip DATABASE."
+            );
+        }
+
+        return new CererePrietenieDbRepository(
+                getRequiredProperty("db.url"),
+                getRequiredProperty("db.user"),
+                getRequiredProperty("db.password", true)
+        );
     }
 }

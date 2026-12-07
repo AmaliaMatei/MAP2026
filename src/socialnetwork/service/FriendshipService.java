@@ -10,6 +10,7 @@ import socialnetwork.factory.RepositoryType;
 import socialnetwork.paging.Page;
 import socialnetwork.paging.Pageable;
 import socialnetwork.validation.Validator;
+import socialnetwork.utils.observer.Observable;
 
 import java.util.Collection;
 import java.util.Objects;
@@ -17,7 +18,7 @@ import java.util.Objects;
 /**
  * Manages friendships and provides paginated friend lists.
  */
-public class FriendshipService {
+public class FriendshipService extends Observable {
 
     private final Repository<Tuple<Long, Long>, Friendship> repository;
     private final UserService users;
@@ -62,6 +63,7 @@ public class FriendshipService {
 
         validator.validate(friendship);
         repository.save(friendship);
+        notifyObservers();
     }
 
     /**
@@ -86,6 +88,7 @@ public class FriendshipService {
 
         validator.validate(friendship);
         repository.delete(friendship.getId());
+        notifyObservers();
     }
 
     /**
@@ -139,5 +142,23 @@ public class FriendshipService {
                 userId,
                 pageable
         );
+    }
+
+    /**
+     * Checks whether two users are already friends.
+     *
+     * @param firstId the first user ID
+     * @param secondId the second user ID
+     * @return true if the friendship exists
+     */
+    public boolean areFriends(Long firstId, Long secondId) {
+
+        Friendship friendship = new Friendship(
+                firstId, secondId
+        );
+
+        return repository.findOne(
+                friendship.getId()
+        ).isPresent();
     }
 }

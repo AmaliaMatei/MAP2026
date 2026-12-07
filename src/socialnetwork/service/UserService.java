@@ -12,6 +12,7 @@ import socialnetwork.paging.Pageable;
 import socialnetwork.validation.Validator;
 import socialnetwork.exceptions.DuplicateEntityException;
 import socialnetwork.exceptions.EntityNotFoundException;
+import socialnetwork.utils.observer.Observable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -25,7 +26,7 @@ import java.util.stream.Stream;
 /**
  * Manages users and provides paginated user retrieval.
  */
-public class UserService {
+public class UserService extends Observable {
 
     private final Repository<Long, User> users;
     private final Repository<Tuple<Long, Long>, Friendship> friendships;
@@ -122,6 +123,7 @@ public class UserService {
         }
 
         users.save(user);
+        notifyObservers();
         return user;
     }
 
@@ -372,5 +374,86 @@ public class UserService {
         }
 
         users.delete(user.getId());
+        notifyObservers();
+    }
+
+    /**
+     * Removes a user identified by its ID.
+     *
+     * @param id the user identifier
+     */
+    public void removeUserById(Long id) {
+
+        getUserOrThrow(id);
+
+        if (repositoryType != RepositoryType.DATABASE) {
+
+            List<Tuple<Long, Long>> friendshipIds =
+                    friendships.findAll()
+                            .stream()
+                            .filter(friendship ->
+                                    friendship.getUserId1().equals(id)
+                                            || friendship.getUserId2().equals(id))
+                            .map(Friendship::getId)
+                            .collect(Collectors.toList());
+
+            friendshipIds.forEach(friendships::delete);
+        }
+
+        users.delete(id);
+        notifyObservers();
+    }
+
+    /**
+     * Updates the personal information of an existing user.
+     *
+     * @param id the user identifier
+     * @param firstName the new first name
+     * @param lastName the new last name
+     * @param email the new email address
+     * @param age the new age
+     * @param city the new city
+     */
+    public void updateUser(
+            Long id,
+            String firstName,
+            String lastName,
+            String email,
+            Integer age,
+            String city) {
+
+        getUserOrThrow(id);
+
+        User updatedUser = new User(
+                id, firstName, lastName, email, age, city
+        );
+
+        validator.validate(updatedUser);
+
+        if (repositoryType == RepositoryType.FILE) {
+            validateFileFields(updatedUser);
+        }
+
+        boolean emailExists = users.findAll()
+                .stream()
+                .anyMatch(user ->
+                        !user.getId().equals(id)
+                                && user.getEmail() != null
+                                && user.getEmail().equalsIgnoreCase(email)
+                );
+
+        if (emailExists) {
+            throw new DuplicateEntityException(
+                    "Exista deja un utilizator cu acest email."
+            );
+        }
+
+        if (users.update(updatedUser) != null) {
+            throw new EntityNotFoundException(
+                    "Utilizatorul nu mai exista."
+            );
+        }
+
+        notifyObservers();
     }
 }

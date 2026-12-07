@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="socialnetwork.controller.MainController"
+      spacing="10" prefWidth="1000" prefHeight="750">
+
+    <padding>
+        <Insets top="15" right="15" bottom="15" left="15"/>
+    </padding>
+
+    <Label text="Utilizatori"
+           style="-fx-font-size: 20px; -fx-font-weight: bold;"/>
+
+    <TableView fx:id="usersTable" prefHeight="240">
+        <columns>
+            <TableColumn fx:id="idColumn"
+                         text="ID" prefWidth="60"/>
+            <TableColumn fx:id="firstNameColumn"
+                         text="Prenume" prefWidth="150"/>
+            <TableColumn fx:id="lastNameColumn"
+                         text="Nume" prefWidth="150"/>
+            <TableColumn fx:id="emailColumn"
+                         text="Email" prefWidth="250"/>
+            <TableColumn fx:id="ageColumn"
+                         text="Varsta" prefWidth="80"/>
+            <TableColumn fx:id="cityColumn"
+                         text="Oras" prefWidth="150"/>
+        </columns>
+    </TableView>
+
+    <HBox spacing="10" alignment="CENTER_LEFT">
+
+        <Button text="Adauga" onAction="#handleAdd"/>
+        <Button text="Modifica" onAction="#handleEdit"/>
+        <Button text="Sterge" onAction="#handleDelete"/>
+
+        <Region HBox.hgrow="ALWAYS"/>
+
+        <Button fx:id="previousUsersButton"
+                text="Anterior"
+                onAction="#handlePreviousUsers"/>
+
+        <Label fx:id="usersPageLabel"/>
+
+        <Button fx:id="nextUsersButton"
+                text="Urmator"
+                onAction="#handleNextUsers"/>
+
+    </HBox>
+
+    <Separator/>
+
+    <Label fx:id="currentUserLabel"
+           text="Selecteaza un utilizator"
+           style="-fx-font-size: 16px;"/>
+
+    <HBox spacing="10">
+        <ComboBox fx:id="recipientComboBox"
+                  prefWidth="400"
+                  promptText="Alege destinatarul"/>
+
+        <Button text="Trimite cerere"
+                onAction="#handleSendRequest"/>
+    </HBox>
+
+    <HBox spacing="15" VBox.vgrow="ALWAYS">
+
+        <VBox spacing="10" HBox.hgrow="ALWAYS">
+
+            <Label text="Prieteni"/>
+
+            <TableView fx:id="friendsTable"
+                       VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="friendNameColumn"
+                                 text="Nume complet"
+                                 prefWidth="300"/>
+                </columns>
+            </TableView>
+
+            <HBox spacing="10" alignment="CENTER">
+
+                <Button fx:id="previousFriendsButton"
+                        text="Anterior"
+                        onAction="#handlePreviousFriends"/>
+
+                <Label fx:id="friendsPageLabel"/>
+
+                <Button fx:id="nextFriendsButton"
+                        text="Urmator"
+                        onAction="#handleNextFriends"/>
+            </HBox>
+
+        </VBox>
+
+        <VBox spacing="10" HBox.hgrow="ALWAYS">
+
+            <Label text="Cereri primite"/>
+
+            <TableView fx:id="requestsTable"
+                       VBox.vgrow="ALWAYS">
+
+                <columns>
+                    <TableColumn fx:id="senderColumn"
+                                 text="Expeditor"
+                                 prefWidth="180"/>
+
+                    <TableColumn fx:id="statusColumn"
+                                 text="Status"
+                                 prefWidth="100"/>
+
+                    <TableColumn fx:id="dateColumn"
+                                 text="Data"
+                                 prefWidth="180"/>
+                </columns>
+            </TableView>
+
+            <HBox spacing="10">
+                <Button text="Accepta"
+                        onAction="#handleAccept"/>
+
+                <Button text="Respinge"
+                        onAction="#handleReject"/>
+            </HBox>
+
+        </VBox>
+
+    </HBox>
+
+</VBox>
