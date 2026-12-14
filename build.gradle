@@ -12,7 +12,16 @@ repositories {
 }
 
 dependencies {
+
     implementation 'org.postgresql:postgresql:42.7.7'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+
+    testImplementation 'org.mockito:mockito-junit-jupiter:5.14.2'
+
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
 }
 
 java {
@@ -26,13 +35,24 @@ javafx {
 }
 
 sourceSets {
+
     main {
+
         java {
             srcDirs = ['src']
             exclude 'main/resources/**'
+            exclude 'test/**'
         }
+
         resources {
             srcDirs = ['src/main/resources']
+        }
+    }
+
+    test {
+
+        java {
+            srcDirs = ['src/test/java']
         }
     }
 }
@@ -44,4 +64,13 @@ application {
 
 tasks.named('run', JavaExec) {
     workingDir = project.projectDir
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    modularity.inferModulePath = false
+}
+
+tasks.named('compileTestJava', JavaCompile) {
+    modularity.inferModulePath = false
 }

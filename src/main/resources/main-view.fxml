@@ -38,6 +38,7 @@
         <Button text="Adauga" onAction="#handleAdd"/>
         <Button text="Modifica" onAction="#handleEdit"/>
         <Button text="Sterge" onAction="#handleDelete"/>
+        <Button text="Rapoarte" onAction="#handleRapoarte"/>
 
         <Region HBox.hgrow="ALWAYS"/>
 

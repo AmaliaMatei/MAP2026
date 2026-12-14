@@ -87,6 +87,13 @@ public class StartApplication extends Application {
                             friendshipService
                     );
 
+            RaportService raportService =
+                    new RaportService(
+                            userRepository,
+                            friendshipRepository,
+                            cerereRepository
+                    );
+
             FXMLLoader loader = new FXMLLoader(
                     getClass().getResource("/main-view.fxml")
             );
@@ -103,6 +110,7 @@ public class StartApplication extends Application {
                     userService,
                     friendshipService,
                     cerereService,
+                    raportService,
                     factory.getPageSize()
             );
 

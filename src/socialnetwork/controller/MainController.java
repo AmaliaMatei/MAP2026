@@ -22,6 +22,7 @@ import socialnetwork.paging.Page;
 import socialnetwork.paging.Pageable;
 import socialnetwork.exceptions.*;
 import socialnetwork.utils.observer.Observer;
+import socialnetwork.service.RaportService;
 
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -35,7 +36,7 @@ public class MainController implements Observer {
     private UserService userService;
     private FriendshipService friendshipService;
     private CererePrietenieService cerereService;
-
+    private RaportService raportService;
     private int pageSize;
     private int usersPage = 0;
     private int friendsPage = 0;
@@ -123,11 +124,13 @@ public class MainController implements Observer {
             UserService userService,
             FriendshipService friendshipService,
             CererePrietenieService cerereService,
+            RaportService raportService,
             int pageSize) {
 
         this.userService = userService;
         this.friendshipService = friendshipService;
         this.cerereService = cerereService;
+        this.raportService = raportService;
         this.pageSize = pageSize;
 
         userService.addObserver(this);
@@ -621,6 +624,63 @@ public class MainController implements Observer {
             MessageAlert.showErrorMessage(
                     usersTable.getScene().getWindow(),
                     "Fereastra de editare nu a putut fi deschisa."
+            );
+        }
+    }
+
+    /**
+     * Opens the report window for the selected user.
+     */
+    @FXML
+    private void handleRapoarte() {
+
+        if (currentUser == null) {
+
+            MessageAlert.showErrorMessage(
+                    usersTable.getScene().getWindow(),
+                    "Selecteaza mai intai un utilizator."
+            );
+
+            return;
+        }
+
+        try {
+
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/raport-view.fxml")
+            );
+
+            Scene scene = new Scene(loader.load());
+
+            RaportController controller =
+                    loader.getController();
+
+            controller.setService(
+                    raportService,
+                    currentUser
+            );
+
+            Stage stage = new Stage();
+
+            stage.setTitle("Rapoarte");
+
+            stage.initOwner(
+                    usersTable.getScene().getWindow()
+            );
+
+            stage.initModality(
+                    Modality.WINDOW_MODAL
+            );
+
+            stage.setScene(scene);
+
+            stage.showAndWait();
+
+        } catch (IOException e) {
+
+            MessageAlert.showErrorMessage(
+                    usersTable.getScene().getWindow(),
+                    "Fereastra de rapoarte nu a putut fi deschisa."
             );
         }
     }
